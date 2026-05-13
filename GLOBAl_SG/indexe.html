@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>LOGICIEL SAVE AUTO ADACAR SERVICES</title>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <style>
+        /* STYLE DU FORMULAIRE D'AUTH ET TEXTE DEFILANT (EMBELLISSEMENT + INSCRIPTION) */
+        #login-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(1200px 600px at 20% 10%, #3b5b7a 0%, #1f2f3a 45%, #111a22 100%);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 9999; overflow: hidden;
+            padding: 18px;
+        }
+        .scrolling-text {
+            position: absolute; top: 8%; width: 100%;
+            white-space: nowrap; font-size: 40px; font-weight: 900;
+            color: rgba(255, 255, 255, 0.10);
+            text-transform: uppercase; pointer-events: none;
+            letter-spacing: 2px;
+        }
+        .login-box {
+            position: relative; z-index: 10000;
+            background: rgba(255,255,255,0.96);
+            backdrop-filter: blur(8px);
+            padding: 28px;
+            border-radius: 14px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+            text-align: center;
+            width: 360px;
+            border: 1px solid rgba(255,255,255,0.35);
+        }
+
+        .brand-lockup{
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:6px;
+            margin-bottom: 16px;
+        }
+        .brand-badge{
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #3498db, #16a085);
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:#fff;
+            font-weight:900;
+            font-size: 22px;
+            box-shadow: 0 10px 24px rgba(52,152,219,0.25);
+            margin-bottom: 6px;
+        }
+        .login-box h2 { color: #2c3e50; margin: 0 0 10px; font-size: 20px; letter-spacing: 0.2px; }
+        .subtext{
+            margin: 0 0 18px;
+            color:#5b6b7a;
+            font-size: 13px;
+            line-height:1.3;
+        }
+
+        .login-box .mode-switch{
+            display:flex;
+            gap:10px;
+            justify-content:center;
+            margin-bottom: 18px;
+        }
+        .mode-btn{
+            border: 1px solid #d7e2ea;
+            background:#f6f9fb;
+            color:#2c3e50;
+            padding: 10px 12px;
+            border-radius: 999px;
+            cursor:pointer;
+            font-weight:800;
+            font-size: 12px;
+            transition: 0.2s;
+            flex: 1;
+        }
+        .mode-btn.active{
+            background:#3498db;
+            border-color:#3498db;
+            color:#fff;
+            box-shadow: 0 10px 20px rgba(52,152,219,0.25);
+        }
+
+        .login-box input { width: 100%; padding: 12px 14px; margin-bottom: 12px; border: 1px solid #d7e2ea; border-radius: 10px; box-sizing: border-box; outline: none; font-size: 13.5px; background: #fff; transition: 0.15s; }
+        .login-box input:focus{ border-color: rgba(52,152,219,0.75); box-shadow: 0 0 0 4px rgba(52,152,219,0.15); }
+
+        .login-box button {
+            width: 100%;
+            padding: 12px 14px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 900;
+            font-size: 14px;
+            transition: 0.2s;
+            margin-top: 4px;
+        }
+        .login-box button:hover { background: #2980b9; transform: translateY(-1px); }
+        .login-box button:active { transform: translateY(0px); }
+
+        #error-msg, #success-msg {
+            font-size: 13px;
+            margin-top: 10px;
+            display: none;
+            padding: 10px 12px;
+            border-radius: 10px;
+            text-align: left;
+        }
+        #error-msg{
+            color: #b71c1c;
+            background: rgba(231,76,60,0.10);
+            border: 1px solid rgba(231,76,60,0.25);
+        }
+        #success-msg{
+            color: #0f5132;
+            background: rgba(22,160,133,0.10);
+            border: 1px solid rgba(22,160,133,0.25);
+        }
+
+        .small-link{ margin-top: 10px; font-size: 12px; color:#5b6b7a; }
+        .small-link button{
+            width:auto; padding:0; margin:0; background:transparent; color:#3498db; border:none;
+            border-radius:0; font-weight:900; cursor:pointer; display:inline;
+        }
+
+        /* VOS STYLES EXISTANTS */
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #e9ecef; margin: 0; padding: 0; color: #333; display: flex; min-height: 100vh; }
+        #app-container { display: none; width: 100%; }
+
+        nav { width: 260px; background: #2c3e50; color: white; display: flex; flex-direction: column; padding: 20px; position: fixed; height: 100vh; box-sizing: border-box; }
+        nav h2 { font-size: 18px; margin-bottom: 30px; color: #3498db; border-bottom: 1px solid #3e4f5f; padding-bottom: 10px; }
+        nav button { background: transparent; color: #bdc3c7; border: none; padding: 12px 15px; cursor: pointer; border-radius: 6px; font-weight: bold; transition: 0.3s; text-align: left; margin-bottom: 10px; }
+        nav button:hover { background: #34495e; color: white; }
+        nav button.active-btn { background: #3498db; color: white; }
+
+        .main-content { margin-left: 260px; flex: 1; padding: 30px; box-sizing: border-box; }
+        .sub-nav { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #dee2e6; padding-bottom: 10px; }
+        .sub-nav button { background: #fff; border: 1px solid #dee2e6; padding: 10px 20px; cursor: pointer; border-radius: 5px; font-weight: bold; color: #7f8c8d; }
+        .sub-nav button b { font-weight: 800; }
+        .sub-nav button.active-sub { background: #34495e; color: white; border-color: #34495e; }
+
+        .dossier-content { display: none; }
+        .dossier-content.active { display: block; }
+        .controls-header { display: flex; gap: 10px; align-items: center; }
+        .search-container { position: relative; width: 250px; }
+        .search-bar { width: 100%; padding: 8px 15px 8px 35px; border-radius: 20px; border: 1px solid #ccc; font-size: 13px; box-sizing: border-box; outline: none; }
+        .search-container::before { content: '🔍'; position: absolute; left: 12px; top: 8px; font-size: 12px; color: #888; }
+        .column-filter { position: relative; display: inline-block; }
+        .filter-btn { background: #f8f9fa; border: 1px solid #ccc; padding: 7px 12px; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .filter-content { display: none; position: absolute; right: 0; background: white; min-width: 180px; box-shadow: 0 8px 16px rgba(0,0,0,0.2); z-index: 100; padding: 10px; border-radius: 8px; }
+        .column-filter:hover .filter-coq    A2ntent { display: block; }
+        .recap-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); overflow-x: auto; }
+        .recap-card h3 { margin-top: 0; border-bottom: 2px solid #f4f4f4; padding-bottom: 10px; font-size: 16px; color: #2c3e50; display: flex; justify-content: space-between; align-items: center; }
+        .dash-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1150px; border: 1px solid #dee2e6; }
+        .dash-table th { background: #f8f9fa; color: #666; text-align: left; padding: 10px; border: 1px solid #dee2e6; cursor: move; }
+        .dash-table td { padding: 10px; border: 1px solid #dee2e6; }
+        .btn-print-row { background: #3498db; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+        .a4-page { width: 210mm; min-height: 297mm; padding: 25mm; margin: 0 auto; background: white; box-shadow: 0 4px 20px rgba(0,0,0,0.15); box-sizing: border-box; border-radius: 4px; }
+        .page { display: none; }
+        .page.active { display: block; }
+
+        .header { display: flex; justify-content: space-between; margin-bottom: 50px; border-bottom: 3px solid #333; padding-bottom: 20px; align-items: flex-start; }
+        .mon-garage h2 { margin: 0; color: #2c3e50; font-size: 24px; }
+        .mon-garage p { margin: 0; line-height: 1.2; }
+        .doc-type-box { text-align: right; }
+        #doc-type { font-size: 26px; font-weight: 800; border: none; background: transparent; outline: none; appearance: none; }
+        .section-infos { display: flex; justify-content: space-between; margin-bottom: 40px; gap: 30px; }
+        .bloc-texte { width: 48%; }
+        .label-gras-titre { font-size: 16px; font-weight: 900; color: #000; display: block; margin-bottom: 10px; text-transform: uppercase; }
+        .zone-libre { min-height: 90px; font-size: 14px; outline: none; white-space: pre-wrap; color: #444; line-height: 1.1; }
+        .label-champ { font-weight: bold; color: #000; display: block; margin-top: 1px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 5px; }
+        th { text-align: left; padding: 12px 8px; background: transparent; border-bottom: 2px solid #dee2e6; font-size: 12px; color: #000; font-weight: bold; }
+        td { padding: 8px 8px; border-bottom: 1px solid #eee; }
+        .input-tab { border: none; outline: none; width: 100%; font-size: 14px; background: transparent; font-weight: bold; color: #333; }
+        .row-total-section { background: #fdfdfd; }
+        .row-total-section td { border-top: 1px solid #dee2e6; font-weight: bold; font-size: 14px; }
+        .bas-de-page { margin-top: 30px; display: flex; justify-content: space-between; align-items: flex-start; }
+        .mention-reserve { font-weight: bold; font-size: 13px; color: #333; margin-top: 10px; width: 50%; }
+        .bloc-totaux { width: 45%; background: #fff; color: #333; padding: 10px; border-top: 2px solid #333; }
+        .ligne-total { display: flex; justify-content: space-between; padding: 5px 0; font-size: 14px; font-weight: bold; }
+        .input-totaux { background: transparent; border: none; color: #333; text-align: right; width: 100px; outline: none; font-weight: bold; border-bottom: 1px solid #ccc; }
+        .net-a-payer { border-top: 2px solid #333; margin-top: 10px; font-weight: 900; font-size: 18px; padding-top: 10px; }
+        .btn-add { margin-bottom: 20px; background: #2980b9; color: white; border: none; padding: 8px 15px; cursor: pointer; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .btn-save { background: #2980b9; color: white; border: none; padding: 18px 40px; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 20px;}
+        .hidden-col { display: none !important; }
+
+        .settings-card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); max-width: 600px; }
+        .setting-group { margin-bottom: 25px; border-bottom: 1px solid #eee; padding-bottom: 20px; }
+        .setting-group h3 { margin-top: 0; color: #2c3e50; font-size: 18px; }
+        .setting-group select, .setting-group button { padding: 10px; border-radius: 4px; border: 1px solid #ccc; width: 100%; max-width: 300px; }
+        .btn-danger { background: #e74c3c; color: white; border: none; cursor: pointer; font-weight: bold; }
+
+        @media print {
+            nav, .btn-add, .btn-save, .no-print, .search-container, .btn-print-row, .btn-delete-line, .col-action, .sub-nav, .column-filter { display: none !important; }
+            .main-content { margin-left: 0; padding: 0; }
+            .a4-page { box-shadow: none; width: 100%; padding: 0; }
+        }
+
+        @media (max-width: 420px){
+            .login-box{ width: 100%; max-width: 360px; }
+            .scrolling-text{ font-size: 28px; }
+            
+        }
+    </style>
+</head>
+
+<body onload="checkAuth()">
+
+<!-- ✅ Auth améliorée + S’inscrire -->
+<div id="login-overlay">
+    <div class="scrolling-text" id="scrolling-banner">
+        <marquee scrollamount="12">BIENVENUE CHEZ ADACAR SERVICES - MAINTENANCE & DIAGNOSTIC AUTOMOBILE - BIENVENUE CHEZ ADACAR SERVICES</marquee>
+    </div>
+
+    <div class="login-box">
+        <div class="brand-lockup">
+            <div class="brand-badge">A</div>
+            <h2>ADACAR SERVICES</h2>
+            <p class="subtext">Connectez-vous pour accéder au logiciel. Vous pouvez aussi créer un compte.</p>
+        </div>
+
+        <div class="mode-switch no-print">
+            <button id="btn-mode-login" class="mode-btn active" type="button" onclick="switchAuthMode('login')">Se connecter</button>
+            <button id="btn-mode-signup" class="mode-btn" type="button" onclick="switchAuthMode('signup')">S’inscrire</button>
+        </div>
+
+        <div id="auth-mode-login">
+            <input type="text" id="username" placeholder="Identifiant" autocomplete="username" value="admin">
+            <input type="password" id="password" placeholder="Mot de passe" autocomplete="current-password">
+            <button onclick="handleLogin()">Se connecter</button>
+        </div>
+
+        <div id="auth-mode-signup" style="display:none;">
+            <input type="text" id="reg-username" placeholder="Choisir un identifiant" autocomplete="username">
+            <input type="password" id="reg-password" placeholder="Créer un mot de passe" autocomplete="new-password">
+            <button onclick="handleSignup()">Créer mon compte</button>
+            <div class="small-link">
+                Déjà un compte ?
+                <button type="button" onclick="switchAuthMode('login')">Se connecter</button>
+            </div>
+        </div>
+
+        <p id="error-msg">Mot de passe incorrect</p>
+        <p id="success-msg">Compte créé. Vous pouvez maintenant vous connecter.</p>
+    </div>
+</div>
+
+<!-- Application -->
+<div id="app-container">
+    <nav class="no-print">
+        <h2>ADACAR SERVICES</h2>
+        <button id="btn-dash" onclick="changePage('dash')" class="active-btn">📂 Historique</button>
+        <button id="btn-creer" onclick="changePage('creer')">🖋️ Saisir un devis/Facture</button>
+        <button id="btn-params" onclick="changePage('params')">⚙️ Paramètres</button>
+        <button onclick="confirmLogout()" style="margin-top: auto; color: #e74c3c;">🚪 Déconnexion</button>
+        <div style="padding: 10px; color: white; font-weight: bold; background-color: #2c3e50; border-radius: 5px;">
+    👤 Utilisateur : <span id="user-display" style="color: white; font-weight: 900; text-transform: uppercase;"></span>
+</div>
+    </nav>
+
+    <div class="main-content">
+        <div id="dash" class="page active">
+            <h1>Historique</h1>
+            <div class="sub-nav no-print">
+                <button id="sub-btn-devis" class="active-sub" onclick="toggleDossier('devis')">📁 <b>Historique Devis</b></button>
+                <button id="sub-btn-factures" onclick="toggleDossier('factures')">📑 <b>Historique Factures</b></button>
+            </div>
+            <div id="dossier-devis" class="dossier-content active">
+                <div class="recap-card">
+                    <h3>Liste des Devis <div class="controls-header no-print"><div class="search-container"><input type="text" id="searchDevis" class="search-bar" placeholder="Rechercher..." oninput="chargerDashboard()"></div><div class="column-filter"><button class="filter-btn">⚙️ Colonnes</button><div class="filter-content" id="filter-devis"></div></div></div></h3>
+                    <div id="liste-devis"></div>
+                </div>
+            </div>
+            <div id="dossier-factures" class="dossier-content">
+                <div class="recap-card">
+                    <h3>Liste des Factures <div class="controls-header no-print"><div class="search-container"><input type="text" id="searchFactures" class="search-bar" placeholder="Rechercher..." oninput="chargerDashboard()"></div><div class="column-filter"><button class="filter-btn">⚙️ Colonnes</button><div class="filter-content" id="filter-factures"></div></div></div></h3>
+                    <div id="liste-factures"></div>
+                </div>
+            </div>
+        </div>
+    
+
+        <div id="creer" class="page">
+            <div class="a4-page">
+                <header class="header">
+                    <div class="mon-garage">
+                        <div contenteditable="true">
+                            <h2>ADACAR SERVICES</h2>
+                            <p>Maintenance, Diagnostic & Réparation Automobile</p>
+                            <p>181 rue anne de Melun, 77000</p>
+                            <p>Téléphone: 07 58 89 97 11</p>
+                            <p>Email: adiallo@adacar-service.com</p>
+                            <p>Virement: FR76 2823 3000 0165 92037746 070</p>
+                        </div>
+                    </div>
+                    <div class="doc-type-box">
+                        <select id="doc-type" onchange="updateDocNumber()">
+                            <option value="DEVIS">DEVIS</option>
+                            <option value="FACTURE">FACTURE</option>
+                        </select>
+                        <div class="doc-meta">
+                            N° <span id="doc-number" style="font-weight: bold;">----</span><br>
+                            Date : <span id="current-date" contenteditable="true">--/--/----</span>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="section-infos">
+                    <div class="bloc-texte">
+                        <span class="label-gras-titre">CLIENT</span>
+                        <div class="zone-libre" id="client-data" contenteditable="true">
+<span class="label-champ">Prénom : </span>
+<span class="label-champ">Nom : </span>
+<span class="label-champ">Adresse : </span>
+<span class="label-champ">Numéro : </span></div>
+                    </div>
+                    <div class="bloc-texte">
+                        <span class="label-gras-titre">VÉHICULE</span>
+                        <div class="zone-libre" id="vehicule-data" contenteditable="true">
+<span class="label-champ">Marque : </span>
+<span class="label-champ">Matricule : </span>
+<span class="label-champ">Kilométrage : </span></div>
+                    </div>
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 55%;">Tâches</th>
+                            <th style="width: 15%;">Taux horaire</th>
+                            <th style="width: 10%;">h</th>
+                            <th style="width: 15%; text-align:right;">Total</th>
+                            <th style="width: 5%;" class="col-action no-print"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="mo-body">
+                        <tr>
+                            <td><input type="text" class="input-tab desc-mo" placeholder="Ex: Remplacement kit d'embrayage"></td>
+                            <td><input type="number" class="rate-mo input-tab" value="20" oninput="calculer()"></td>
+                            <td><input type="number" class="hours-mo input-tab" value="0" oninput="calculer()"></td>
+                            <td class="total-mo-ligne total-ligne">0.00</td>
+                            <td class="col-action no-print"><button class="btn-delete-line" onclick="supprimerLigne(this)">🗑️</button></td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr class="row-total-section">
+                            <td colspan="3" style="text-align:right;">Total</td>
+                            <td id="total-mo-section" style="text-align:right;">0.00</td>
+                            <td class="col-action no-print"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+                <button class="btn-add no-print" onclick="ajouterLigneMO()">Plus ➕</button>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 55%;">Pièces détachées</th>
+                            <th style="width: 15%;">Prix unitaire HT</th>
+                            <th style="width: 10%;">Qté</th>
+                            <th style="width: 15%; text-align:right;">Total</th>
+                            <th style="width: 5%;" class="col-action no-print"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="pieces-body">
+                        <tr>
+                            <td><input type="text" class="input-tab desc-pi" placeholder="Ex: Pompe d'injection"></td>
+                            <td><input type="number" class="price-pi input-tab" value="0" oninput="calculer()"></td>
+                            <td><input type="number" class="qty-pi input-tab" value="1" oninput="calculer()"></td>
+                            <td class="total-pi-ligne total-ligne">0.00</td>
+                            <td class="col-action no-print"><button class="btn-delete-line" onclick="supprimerLigne(this)">🗑️</button></td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr class="row-total-section">
+                            <td colspan="3" style="text-align:right;">Total</td>
+                            <td id="total-pi-section" style="text-align:right;">0.00</td>
+                            <td class="col-action no-print"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+                <button class="btn-add no-print" onclick="ajouterLignePiece()">Plus➕</button>
+
+                <div class="bas-de-page">
+                    <div class="mention-reserve">Sous réserve d'autres pièces défectueuses</div>
+                    <div class="bloc-totaux">
+                        <div class="ligne-total"><span>Main d'œuvre :</span><span><input type="number" id="manual-mo" class="input-totaux" value="0" readonly> €</span></div>
+                        <div class="ligne-total"><span>Pièces détachées :</span><span><input type="number" id="manual-pi" class="input-totaux" value="0" readonly> €</span></div>
+                        <div class="ligne-total"><span>Remise :</span><span><input type="number" id="remise" class="input-totaux" value="0" oninput="calculerFinal()"> €</span></div>
+                        <div class="ligne-total"><span>TVA (%) :</span><span><input type="number" id="tva_taux" class="input-totaux" value="10" oninput="calculerFinal()"> %</span></div>
+                        <div class="ligne-total"><span>Acompte :</span><span><input type="number" id="acompte" class="input-totaux" value="0" oninput="calculerFinal()"> €</span></div>
+                        <div class="ligne-total net-a-payer"><span>TOTAL TTC :</span><span><span id="tot-final">0.00</span> €</span></div>
+                    </div>
+                </div>
+                <button class="btn-save no-print" onclick="enregistrerEtImprimer()">💾 Enregistrer & Imprimer</button>
+                <button class="btn-save no-print" style="background:#16a085; margin-top:12px;" onclick="enregistrerEtEnvoyer()">💾 Enregistrer & Envoyer (PDF)</button>
+            </div>
+        </div>
+
+        <div id="params" class="page">
+            <h1>⚙️ Paramètres du Logiciel</h1>
+            <div class="settings-card">
+                <div class="setting-group">
+                    <h3>🌍 Langue du logiciel</h3>
+                    <p>Choisissez la langue d'affichage des menus :</p>
+                    <select id="lang-select">
+                        <option value="fr" selected>Français (Par défaut)</option>
+                        <option value="en">English (Anglais)</option>
+                        <option value="es">Español (Espagnol)</option>
+                        <option value="de">Deutsch (Allemand)</option>
+                        <option value="it">Italiano (Italien)</option>
+                        <option value="pt">Português (Portugais)</option>
+                        <option value="ar">العربية (Arabe)</option>
+                        <option value="zh">中文 (Chinois)</option>
+                        <option value="ru">Русский (Russe)</option>
+                        <option value="jp">日本語 (Japonais)</option>
+                    </select>
+                </div>
+
+                <div class="setting-group">
+                    <h3>🎬 Affichage de l'accueil</h3>
+                    <label>
+                        <input type="checkbox" checked onchange="toggleBanner(this)"> Activer le texte défilant sur l'écran de connexion
+                    </label>
+                </div>
+
+                <div class="setting-group">
+                    <h3>🧹 Gestion des données</h3>
+                    <p>Attention : Cette action est irréversible.</p>
+                    <button class="btn-danger" onclick="resetDatabase()">Effacer tout l'historique (Devis & Factures)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Modal Envoi -->
+<div id="send-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:20000; align-items:center; justify-content:center;">
+  <div style="background:#fff; width:360px; padding:18px; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.25);">
+    <h3 style="margin-top:0;">Recevoir le document</h3>
+    <p style="margin:0 0 14px; font-size:13px; color:#555;">Choisissez le canal :</p>
+    <button style="width:100%; padding:12px; border:none; border-radius:8px; background:#3498db; color:white; font-weight:700; cursor:pointer; margin-bottom:10px;"
+      onclick="envoyerViaMail()">📧 Par Email</button>
+    <button style="width:100%; padding:12px; border:none; border-radius:8px; background:#25D366; color:white; font-weight:700; cursor:pointer; margin-bottom:10px;"
+      onclick="envoyerViaWhatsApp()">💬 Sur WhatsApp</button>
+    <button style="width:100%; padding:10px; border:1px solid #ccc; border-radius:8px; background:#f7f7f7; cursor:pointer;"
+      onclick="fermerModalEnvoi()">Annuler</button>
+  </div>
+</div>
+
+<script>
+    // --- GESTION AUTHENTIFICATION (AJOUT / MODIF SEULEMENT ICI) ---
+    const SECURE_PASSWORD = "sadio@18";
+    const USERS_KEY = "db_users_v1";
+
+    function loadUsers() {
+        try { return JSON.parse(localStorage.getItem(USERS_KEY) || "{}"); } catch (e) { return {}; }
+    }
+    function saveUsers(users) {
+        localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+
+    function switchAuthMode(mode) {
+        const loginDiv = document.getElementById('auth-mode-login');
+        const signupDiv = document.getElementById('auth-mode-signup');
+        const btnLogin = document.getElementById('btn-mode-login');
+        const btnSignup = document.getElementById('btn-mode-signup');
+        const errorMsg = document.getElementById('error-msg');
+        const successMsg = document.getElementById('success-msg');
+        errorMsg.style.display = 'none';
+        successMsg.style.display = 'none';
+
+        if (mode === 'signup') {
+            loginDiv.style.display = 'none';
+            signupDiv.style.display = 'block';
+            btnLogin.classList.remove('active');
+            btnSignup.classList.add('active');
+        } else {
+            signupDiv.style.display = 'none';
+            loginDiv.style.display = 'block';
+            btnSignup.classList.remove('active');
+            btnLogin.classList.add('active');
+        }
+    }
+
+    function handleLogin() {
+        const username = document.getElementById('username').value.trim();
+        const pass = document.getElementById('password').value;
+
+        const errorEl = document.getElementById('error-msg');
+        const successEl = document.getElementById('success-msg');
+        errorEl.style.display = 'none';
+        successEl.style.display = 'none';
+
+        // Login admin (conservé)
+        if (username === 'admin' && pass === SECURE_PASSWORD) {
+            sessionStorage.setItem('isLogged', 'true');
+            sessionStorage.setItem('currentUser', 'admin'); // Mémorise admin
+            checkAuth();
+            return;
+        }
+
+        // Login utilisateurs inscrits
+        const users = loadUsers();
+        if (users[username] && users[username] === pass) {
+            sessionStorage.setItem('isLogged', 'true');
+            sessionStorage.setItem('currentUser', username); // Mémorise l'utilisateur
+            checkAuth();
+        } else {
+            errorEl.innerText = "Identifiants ou mot de passe incorrect.";
+            errorEl.style.display = 'block';
+        }
+    }
+
+    function handleSignup() {
+        const regUsername = document.getElementById('reg-username').value.trim();
+        const regPassword = document.getElementById('reg-password').value;
+
+        const errorEl = document.getElementById('error-msg');
+        const successEl = document.getElementById('success-msg');
+        errorEl.style.display = 'none';
+        successEl.style.display = 'none';
+
+        if (!regUsername) {
+            errorEl.innerText = "Veuillez entrer un identifiant.";
+            errorEl.style.display = 'block';
+            return;
+        }
+        if (!regPassword || regPassword.length < 4) {
+            errorEl.innerText = "Veuillez entrer un mot de passe (min 4 caractères).";
+            errorEl.style.display = 'block';
+            return;
+        }
+        if (regUsername === 'admin') {
+            errorEl.innerText = "Cet identifiant est réservé (admin). Choisissez-en un autre.";
+            errorEl.style.display = 'block';
+            return;
+        }
+
+        const users = loadUsers();
+        if (users[regUsername]) {
+            errorEl.innerText = "Cet identifiant existe déjà. Essayez un autre.";
+            errorEl.style.display = 'block';
+            return;
+        }
+
+        users[regUsername] = regPassword;
+        saveUsers(users);
+
+        successEl.style.display = 'block';
+
+        // Pré-remplir le login
+        document.getElementById('username').value = regUsername;
+        document.getElementById('password').value = '';
+
+        setTimeout(() => switchAuthMode('login'), 600);
+    }
+
+    function checkAuth() {
+        if(sessionStorage.getItem('isLogged') === 'true') {
+            document.getElementById('login-overlay').style.display = 'none';
+            document.getElementById('app-container').style.display = 'flex';
+            
+            // --- MISE À JOUR : Affichage du nom de l'utilisateur ---
+            const userName = sessionStorage.getItem('currentUser');
+            const displayEl = document.getElementById('user-display');
+            if (displayEl && userName) {
+                // On affiche le nom en majuscules pour qu'il soit bien visible
+                displayEl.innerText = userName.toUpperCase();
+            }
+            
+            initApp();
+        } else {
+            document.getElementById('login-overlay').style.display = 'flex';
+            document.getElementById('app-container').style.display = 'none';
+        }
+    }
+
+    function confirmLogout() {
+        if(confirm("Êtes-vous sûr de vouloir quitter la plateforme ?")) {
+            sessionStorage.removeItem('isLogged');
+            sessionStorage.removeItem('currentUser'); // Nettoie aussi le nom
+            location.reload();
+        }
+    }
+
+    // --- LOGIQUE PARAMETRES ---
+    function toggleBanner(checkbox) {
+        const banner = document.getElementById('scrolling-banner');
+        banner.style.display = checkbox.checked ? 'block' : 'none';
+    }
+
+    function resetDatabase() {
+        if(confirm("Êtes-vous ABSOLUMENT sûr de vouloir supprimer TOUS les devis et factures ?")) {
+            localStorage.removeItem('db_devis_v4');
+            localStorage.removeItem('db_factures_v4');
+            alert("Base de données réinitialisée.");
+            location.reload();
+        }
+    }
+
+    // --- LOGIQUE EXISTANTE ---
+    const COLUMNS = [
+        { id: 0, label: "Date" }, { id: 1, label: "Heure" }, { id: 2, label: "N°" },
+        { id: 3, label: "Prénom" }, { id: 4, label: "Nom" }, { id: 5, label: "Adresse" },
+        { id: 6, label: "Tel." }, { id: 7, label: "Marque" }, { id: 8, label: "Matricule" },
+        { id: 9, label: "Pièces" }, { id: 10, label: "MO" }, { id: 11, label: "Total" }
+    ];
+
+    function initApp() { initDate(); updateDocNumber(); initColumnFilters(); chargerDashboard(); }
+
+    function initColumnFilters() {
+        ['devis', 'factures'].forEach(type => {
+            const container = document.getElementById(`filter-${type}`);
+            if(container) container.innerHTML = COLUMNS.map(col => `<label><input type="checkbox" checked onchange="toggleColumnVisibility('${type}', ${col.id})" data-col="${col.id}"> ${col.label}</label>`).join('');
+        });
+    }
+
+    function toggleColumnVisibility(type, colId) {
+        const table = document.querySelector(`#dossier-${type} .dash-table`);
+        if (!table) return;
+        const isChecked = document.querySelector(`#filter-${type} input[data-col="${colId}"]`).checked;
+        table.querySelectorAll(`th:nth-child(${colId + 1})`).forEach(el => isChecked ? el.classList.remove('hidden-col') : el.classList.add('hidden-col'));
+        table.querySelectorAll(`tbody tr`).forEach(row => { const cell = row.children[colId]; if (cell) isChecked ? cell.classList.remove('hidden-col') : cell.classList.add('hidden-col'); });
+    }
+
+    function toggleDossier(type) {
+        document.querySelectorAll('.dossier-content').forEach(d => d.classList.remove('active'));
+        document.querySelectorAll('.sub-nav button').forEach(b => b.classList.remove('active-sub'));
+        document.getElementById('dossier-' + type).classList.add('active');
+        document.getElementById('sub-btn-' + type).classList.add('active-sub');
+        chargerDashboard();
+    }
+
+    function initDate() { const today = new Date(); document.getElementById('current-date').innerText = today.toLocaleDateString('fr-FR'); }
+
+    function updateDocNumber() {
+        const type = document.getElementById('doc-type').value;
+        const key = type === 'DEVIS' ? 'db_devis_v4' : 'db_factures_v4';
+        const data = JSON.parse(localStorage.getItem(key) || '[]');
+        const nextNum = (data.length + 1).toString().padStart(3, '0');
+        const year = new Date().getFullYear();
+        document.getElementById('doc-number').innerText = `${year}-${nextNum}`;
+    }
+
+    function changePage(id) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active-btn'));
+        document.getElementById(id).classList.add('active');
+        const btnId = 'btn-' + (id === 'params' ? 'params' : id);
+        if(document.getElementById(btnId)) document.getElementById(btnId).classList.add('active-btn');
+        if(id === 'dash') chargerDashboard();
+        if(id === 'creer') updateDocNumber();
+    }
+
+    function ajouterLigneMO() {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><input type="text" class="input-tab desc-mo" placeholder="Ex: Remplacement kit d'embrayage"></td><td><input type="number" class="rate-mo input-tab" value="20" oninput="calculer()"></td><td><input type="number" class="hours-mo input-tab" value="0" oninput="calculer()"></td><td class="total-mo-ligne total-ligne">0.00</td><td class="col-action no-print"><button class="btn-delete-line" onclick="supprimerLigne(this)">🗑️</button></td>`;
+        document.getElementById('mo-body').appendChild(tr);
+    }
+
+    function ajouterLignePiece() {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><input type="text" class="input-tab desc-pi"></td><td><input type="number" class="price-pi input-tab" value="0" oninput="calculer()"></td><td><input type="number" class="qty-pi input-tab" value="1" oninput="calculer()"></td><td class="total-pi-ligne total-ligne">0.00</td><td class="col-action no-print"><button class="btn-delete-line" onclick="supprimerLigne(this)">🗑️</button></td>`;
+        document.getElementById('pieces-body').appendChild(tr);
+    }
+
+    function supprimerLigne(btn) { btn.closest('tr').remove(); calculer(); }
+
+    function calculer() {
+        let totalMO = 0, totalPi = 0;
+        document.querySelectorAll('#mo-body tr').forEach(row => {
+            const r = parseFloat(row.querySelector('.rate-mo').value) || 0, h = parseFloat(row.querySelector('.hours-mo').value) || 0;
+            const tot = r * h; row.querySelector('.total-mo-ligne').innerText = tot.toFixed(2); totalMO += tot;
+        });
+        document.querySelectorAll('#pieces-body tr').forEach(row => {
+            const p = parseFloat(row.querySelector('.price-pi').value) || 0, q = parseFloat(row.querySelector('.qty-pi').value) || 0;
+            const tot = p * q; row.querySelector('.total-pi-ligne').innerText = tot.toFixed(2); totalPi += tot;
+        });
+        document.getElementById('total-mo-section').innerText = totalMO.toFixed(2); document.getElementById('total-pi-section').innerText = totalPi.toFixed(2);
+        document.getElementById('manual-mo').value = totalMO.toFixed(2); document.getElementById('manual-pi').value = totalPi.toFixed(2);
+        calculerFinal();
+    }
+
+    function calculerFinal() {
+        const mo = parseFloat(document.getElementById('manual-mo').value) || 0, pi = parseFloat(document.getElementById('manual-pi').value) || 0, remise = parseFloat(document.getElementById('remise').value) || 0, tvaTaux = parseFloat(document.getElementById('tva_taux').value) || 0, acompte = parseFloat(document.getElementById('acompte').value) || 0;
+        const totalHT = (mo + pi) - remise; const totalTTC = totalHT * (1 + tvaTaux / 100); const netAPayer = totalTTC - acompte;
+        document.getElementById('tot-final').innerText = netAPayer.toFixed(2);
+    }
+
+    function parseData(text, label) {
+        const lines = text.split('\n'); const found = lines.find(l => l.trim().toLowerCase().includes(label.toLowerCase()));
+        if (found && found.includes(':')) return found.split(':')[1].trim(); return '';
+    }
+
+    function enregistrerEtImprimer() {
+        const type = document.getElementById('doc-type').value, clientText = document.getElementById('client-data').innerText, vehiculeText = document.getElementById('vehicule-data').innerText, now = new Date();
+        const doc = {
+            num: document.getElementById('doc-number').innerText, prenom: parseData(clientText, 'Prénom'), nom: parseData(clientText, 'Nom'), adresse: parseData(clientText, 'Adresse'), tel: parseData(clientText, 'Numéro'), marque: parseData(vehiculeText, 'Marque'), matricule: parseData(vehiculeText, 'Matricule'),
+            piece: document.getElementById('manual-pi').value || "0", mo: document.getElementById('manual-mo').value || "0", total: document.getElementById('tot-final').innerText, date: document.getElementById('current-date').innerText,
+            heure: now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0'), type: type
+        };
+        const key = type === 'DEVIS' ? 'db_devis_v4' : 'db_factures_v4';
+        let db = JSON.parse(localStorage.getItem(key) || '[]'); db.push(doc); localStorage.setItem(key, JSON.stringify(db));
+        window.print(); changePage('dash');
+    }
+
+    function imprimerLigne(type, num) {
+        const key = type === 'DEVIS' ? 'db_devis_v4' : 'db_factures_v4', db = JSON.parse(localStorage.getItem(key) || '[]'), doc = db.find(d => d.num === num);
+        if(doc) {
+            changePage('creer'); document.getElementById('doc-type').value = type; document.getElementById('doc-number').innerText = doc.num; document.getElementById('current-date').innerText = doc.date;
+            document.getElementById('client-data').innerHTML = `<span class="label-champ">Prénom : </span>${doc.prenom}\n<span class="label-champ">Nom : </span>${doc.nom}\n<span class="label-champ">Adresse : </span>${doc.adresse}\n<span class="label-champ">Numéro : </span>${doc.tel}`;
+            document.getElementById('vehicule-data').innerHTML = `<span class="label-champ">Marque : </span>${doc.marque}\n<span class="label-champ">Matricule : </span>${doc.matricule}\n<span class="label-champ">Kilométrage : </span>---`;
+            document.getElementById('manual-pi').value = doc.piece; document.getElementById('manual-mo').value = doc.mo; calculerFinal();
+            setTimeout(() => { window.print(); }, 500);
+        }
+    }
+
+    function chargerDashboard() {
+        const searchDevis = document.getElementById('searchDevis').value.toLowerCase(), searchFacts = document.getElementById('searchFactures').value.toLowerCase();
+        const devis = JSON.parse(localStorage.getItem('db_devis_v4') || '[]'), facts = JSON.parse(localStorage.getItem('db_factures_v4') || '[]');
+        const generateTable = (data, filterTerm, type) => {
+            const filtered = data.filter(d => Object.values(d).some(val => String(val).toLowerCase().includes(filterTerm)));
+            if(filtered.length === 0) return '<p style="font-size:13px; color:#999; padding:10px;">Aucun document trouvé.</p>';
+            let html = `<table class="dash-table"><thead><tr><th>Date</th><th>Heure</th><th>N°</th><th>Prénom</th><th>Nom</th><th>Adresse</th><th>Tel.</th><th>Marque</th><th>Matricule</th><th>Pièces</th><th>MO</th><th>Total TTC</th><th class="col-action">Action</th></tr></thead><tbody>`;
+            filtered.forEach(d => {
+                html += `<tr><td>${d.date}</td><td>${d.heure || '--:--'}</td><td><b>${d.num}</b></td><td>${d.prenom}</td><td>${d.nom}</td><td>${d.adresse}</td><td>${d.tel}</td><td>${d.marque}</td><td>${d.matricule}</td><td>${d.piece}€</td><td>${d.mo}€</td><td><b>${d.total}€</b></td><td class="col-action"><button class="btn-print-row" onclick="imprimerLigne('${type}', '${d.num}')">🖨️ Imprimer</button></td></tr>`;
+            });
+            html += `</tbody></table>`;
+            return html;
+        };
+        const typeActive = document.getElementById('dossier-devis').classList.contains('active') ? 'devis' : 'factures';
+        if(typeActive === 'devis') document.getElementById('liste-devis').innerHTML = generateTable(devis, searchDevis, 'DEVIS');
+        else document.getElementById('liste-factures').innerHTML = generateTable(facts, searchFacts, 'FACTURE');
+        COLUMNS.forEach(col => toggleColumnVisibility(typeActive, col.id));
+        activerDeplacementColonnes();
+    }
+
+    function activerDeplacementColonnes() {
+        const tables = document.querySelectorAll('.dash-table thead tr');
+        tables.forEach(row => {
+            new Sortable(row, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                filter: '.col-action',
+                onEnd: function (evt) {
+                    const table = row.closest('table');
+                    const rows = table.querySelectorAll('tbody tr');
+                    rows.forEach(tr => {
+                        const cells = Array.from(tr.children);
+                        if (evt.newIndex > evt.oldIndex) tr.insertBefore(cells[evt.oldIndex], cells[evt.newIndex].nextSibling);
+                        else tr.insertBefore(cells[evt.oldIndex], cells[evt.newIndex]);
+                    });
+                }
+            });
+        });
+    }
+
+    let lastDocForSend = null;
+
+    function enregistrerEtEnvoyer() {
+        const type = document.getElementById('doc-type').value;
+        const clientText = document.getElementById('client-data').innerText;
+        const vehiculeText = document.getElementById('vehicule-data').innerText;
+
+        const prenom = parseData(clientText, 'Prénom');
+        const nom = parseData(clientText, 'Nom');
+        const adresse = parseData(clientText, 'Adresse');
+        const tel = parseData(clientText, 'Numéro');
+        const marque = parseData(vehiculeText, 'Marque');
+        const matricule = parseData(vehiculeText, 'Matricule');
+
+        enregistrerEtImprimer();
+
+        lastDocForSend = {
+            type,
+            num: document.getElementById('doc-number').innerText,
+            date: document.getElementById('current-date').innerText,
+            prenom, nom, adresse, tel,
+            marque, matricule,
+            totalTTC: document.getElementById('tot-final').innerText
+        };
+
+        setTimeout(() => {
+            document.getElementById('send-modal').style.display = 'flex';
+        }, 300);
+    }
+
+    function fermerModalEnvoi() {
+        document.getElementById('send-modal').style.display = 'none';
+    }
+
+    function envoyerViaMail() {
+        fermerModalEnvoi();
+        if (!lastDocForSend) return;
+
+        const sujet = encodeURIComponent(`Document ${lastDocForSend.type} N° ${lastDocForSend.num}`);
+        const corps = encodeURIComponent(
+            `Bonjour ${lastDocForSend.prenom || ''} ${lastDocForSend.nom || ''},\n\n` +
+            `Veuillez trouver votre document ${lastDocForSend.type} : ${lastDocForSend.num} (Date: ${lastDocForSend.date}).\n` +
+            `Montant total: ${lastDocForSend.totalTTC} €\n\n` +
+            `Cordialement, ADACAR SERVICES.\n\n` +
+            `Note: le PDF a été généré via l’impression. Merci de le joindre et envoyer.`
+        );
+
+        window.location.href = `mailto:?subject=${sujet}&body=${corps}`;
+    }
+
+    function envoyerViaWhatsApp() {
+        fermerModalEnvoi();
+        if (!lastDocForSend) return;
+
+        const telRaw = (lastDocForSend.tel || '').replace(/\s+/g, '').replace(/^\+/, '');
+        const message = encodeURIComponent(
+            `Bonjour ${lastDocForSend.prenom || ''} ${lastDocForSend.nom || ''},\n` +
+            `Voici votre document ${lastDocForSend.type} : ${lastDocForSend.num} (Date: ${lastDocForSend.date}).\n` +
+            `Montant total: ${lastDocForSend.totalTTC} €\n\n` +
+            `Le PDF a été généré : merci de le joindre au message si besoin.`
+        );
+
+        if (telRaw.length >= 8) {
+            window.open(`https://wa.me/${telRaw}?text=${message}`, '_blank');
+        } else {
+            window.open(`https://wa.me/?text=${message}`, '_blank');
+        }
+    }
+
+    switchAuthMode('login');
+    // Structure d'exemple d'un devis
+const devisExemple = {
+    id: "D-2024-001",
+    client: "Jean Dupont",
+    articles: [
+        { description: "Création de logo", quantite: 1, prixUnitaire: 500 },
+        { description: "Maintenance", quantite: 2, prixUnitaire: 50 }
+    ],
+    totalHT: 600,
+    statut: "Accepté"
+};
+
+/**
+ * Fonction pour transformer un devis en facture
+ * @param {Object} devis - L'objet devis complet
+ */
+function convertirEnFacture(devis) {
+    // 1. Vérification de sécurité
+    if (devis.statut !== "Accepté") {
+        console.error("Impossible de facturer un devis non accepté.");
+        return;
+    }
+
+    // 2. Création de la facture basée sur les données du devis
+    const nouvelleFacture = {
+        ...devis, // On copie toutes les données
+        id: devis.id.replace("D-", "F-"), // On change le préfixe (ex: D-001 devient F-001)
+        dateFacturation: new Date().toLocaleDateString(),
+        dateEcheance: "Dans 30 jours", // Optionnel
+        statut: "En attente de paiement",
+        referenceDevisOrigine: devis.id // On garde une trace du devis source
+    };
+
+    return nouvelleFacture;
+}
+
+// Utilisation
+const maFacture = convertirEnFacture(devisExemple);
+console.log("Nouvelle Facture générée :", maFacture);
+</script>
+
+</body>
+</html>
